@@ -1,0 +1,2503 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>e-Aduan · Sistem Aduan Kerosakan Sekolah</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js">
+    </script>
+    <!-- EmailJS SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js">
+    </script>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #f0f2f5;
+            min-height: 100vh;
+            padding: 0;
+        }
+
+        /* ===== JPN BRANDED NAVIGATION ===== */
+        .jpn-nav {
+            background: #003366;
+            padding: 0 2rem;
+            height: 75px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            border-bottom: 4px solid #1a8c4a;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .jpn-nav .brand {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .jpn-nav .brand .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .jpn-nav .brand .logo-svg {
+            width: 44px;
+            height: 44px;
+            flex-shrink: 0;
+        }
+
+        .jpn-nav .brand .logo-svg svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .jpn-nav .brand .title {
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 1.2rem;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+        }
+
+        .jpn-nav .brand .title small {
+            font-weight: 400;
+            font-size: 0.7rem;
+            opacity: 0.85;
+            display: block;
+        }
+
+        .jpn-nav .nav-links {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .jpn-nav .nav-btn {
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .jpn-nav .nav-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        .jpn-nav .nav-btn.active {
+            background: #1a8c4a;
+            color: #fff;
+        }
+
+        /* ===== HERO BANNER ===== */
+        .hero-banner {
+            background: linear-gradient(135deg, #003366 0%, #00509e 50%, #1a8c4a 100%);
+            padding: 2.5rem 2rem;
+            margin-bottom: 1.5rem;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            border: 1px solid #003366;
+        }
+
+        .hero-banner .hero-text h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .hero-banner .hero-text p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin-top: 4px;
+        }
+
+        .hero-banner .hero-stats {
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+
+        .hero-banner .hero-stats .stat-item {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.12);
+            padding: 0.8rem 1.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            min-width: 80px;
+        }
+
+        .hero-banner .hero-stats .stat-item .number {
+            font-size: 1.8rem;
+            font-weight: 800;
+        }
+
+        .hero-banner .hero-stats .stat-item .label {
+            font-size: 0.7rem;
+            opacity: 0.8;
+        }
+
+        /* ===== CONTAINER ===== */
+        .app-wrapper {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem 1.5rem 1.5rem;
+        }
+
+        /* ===== CARDS ===== */
+        .card {
+            background: #ffffff;
+            border: 1px solid #d0d7de;
+            border-radius: 0;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            background: #f8f9fa;
+            padding: 1rem 1.5rem;
+            border-bottom: 2px solid #003366;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .card-header h2 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #003366;
+        }
+
+        .card-header .badge-jpn {
+            background: #1a8c4a;
+            color: #fff;
+            font-size: 0.65rem;
+            padding: 3px 12px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* ===== QUICK ACTION ICONS ===== */
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .quick-action {
+            background: #f8f9fa;
+            border: 1px solid #d0d7de;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+
+        .quick-action:hover {
+            background: #e9ecef;
+            border-color: #003366;
+        }
+
+        .quick-action .icon {
+            font-size: 2rem;
+            display: block;
+        }
+
+        .quick-action .label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #1f2937;
+            margin-top: 4px;
+        }
+
+        /* ===== FORM ===== */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #1f2937;
+            margin-bottom: 4px;
+        }
+
+        .form-group label .required {
+            color: #dc2626;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px 14px;
+            border: 1px solid #d0d7de;
+            border-radius: 0;
+            font-size: 0.95rem;
+            background: #fafbfc;
+            transition: 0.15s;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            border-color: #003366;
+            box-shadow: 0 0 0 3px rgba(0, 51, 102, 0.1);
+            background: #fff;
+        }
+
+        .row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        @media (max-width: 640px) {
+            .row-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ===== CHIPS ===== */
+        .chip-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .chip {
+            background: #f1f3f5;
+            padding: 6px 16px;
+            border: 1px solid #d0d7de;
+            font-size: 0.8rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: 0.15s;
+            user-select: none;
+        }
+
+        .chip:hover {
+            background: #e9ecef;
+        }
+
+        .chip.active {
+            background: #003366;
+            color: #fff;
+            border-color: #003366;
+        }
+
+        /* ===== TAHAP RADIO ===== */
+        .tahap-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .tahap-radio {
+            padding: 8px 24px;
+            border: 1px solid #d0d7de;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: 0.15s;
+            background: #fafbfc;
+            flex: 1;
+            text-align: center;
+            min-width: 80px;
+        }
+
+        .tahap-radio:hover {
+            background: #f1f3f5;
+        }
+
+        .tahap-radio.selected {
+            background: #003366;
+            color: #fff;
+            border-color: #003366;
+        }
+
+        /* ===== FILE UPLOAD ===== */
+        .file-upload-area {
+            border: 2px dashed #d0d7de;
+            padding: 24px;
+            text-align: center;
+            cursor: pointer;
+            background: #fafbfc;
+            transition: 0.15s;
+        }
+
+        .file-upload-area:hover {
+            border-color: #003366;
+            background: #f0f4f9;
+        }
+
+        .file-upload-area input[type="file"] {
+            display: none;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .file-preview {
+            background: #f8f9fa;
+            border: 1px solid #d0d7de;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+        }
+
+        .file-preview img {
+            width: 36px;
+            height: 36px;
+            object-fit: cover;
+        }
+
+        .file-preview .remove-file {
+            cursor: pointer;
+            color: #dc2626;
+            font-weight: 700;
+            margin-left: 4px;
+        }
+
+        .upload-progress {
+            margin-top: 10px;
+            background: #e9ecef;
+            height: 6px;
+            display: none;
+        }
+
+        .upload-progress .progress-bar {
+            height: 100%;
+            background: #1a8c4a;
+            width: 0%;
+            transition: width 0.3s;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            padding: 10px 28px;
+            border: none;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: 0.15s;
+            border-radius: 0;
+        }
+
+        .btn-primary {
+            background: #003366;
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: #002244;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            color: #1f2937;
+        }
+
+        .btn-outline:hover {
+            background: #f1f3f5;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-success {
+            background: #1a8c4a;
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            background: #14703b;
+        }
+
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 1.5rem;
+        }
+
+        /* ===== PREVIEW ===== */
+        .preview-card {
+            background: #f8f9fa;
+            border-left: 4px solid #1a8c4a;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        /* ===== ADMIN TABLE ===== */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid #d0d7de;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        .admin-table th {
+            background: #f1f3f5;
+            color: #1f2937;
+            font-weight: 700;
+            padding: 10px 10px;
+            text-align: left;
+            border-bottom: 2px solid #d0d7de;
+        }
+
+        .admin-table td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #e9ecef;
+            vertical-align: top;
+        }
+
+        .admin-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .badge-level {
+            display: inline-block;
+            padding: 2px 12px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-ringan {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .badge-sederhana {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge-kritikal {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-status {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 2px 10px;
+            font-size: 0.7rem;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1rem;
+            padding: 4px 8px;
+            transition: 0.15s;
+        }
+
+        .action-btn.view {
+            color: #003366;
+        }
+        .action-btn.view:hover {
+            background: #e9ecef;
+        }
+        .action-btn.delete {
+            color: #dc2626;
+        }
+        .action-btn.delete:hover {
+            background: #fee2e2;
+        }
+
+        /* ===== STATS ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: #fff;
+            border: 1px solid #d0d7de;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #003366;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            font-weight: 600;
+        }
+
+        /* ===== CONTROLS BAR ===== */
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 1rem;
+        }
+
+        .controls-bar .search-box input {
+            padding: 8px 14px;
+            border: 1px solid #d0d7de;
+            width: 240px;
+            font-size: 0.9rem;
+        }
+
+        .controls-bar .filter-group {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .controls-bar .filter-group select,
+        .controls-bar .filter-group button {
+            padding: 8px 14px;
+            border: 1px solid #d0d7de;
+            background: #fff;
+            cursor: pointer;
+            font-size: 0.85rem;
+        }
+
+        /* ===== TOAST ===== */
+        .toast-msg {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: #1f2937;
+            color: #fff;
+            padding: 10px 28px;
+            font-weight: 600;
+            z-index: 999;
+            transition: 0.25s;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .toast-msg.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* ===== MODAL ===== */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: #fff;
+            max-width: 500px;
+            width: 92%;
+            padding: 1.5rem;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid #d0d7de;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid #003366;
+        }
+
+        .modal-close {
+            cursor: pointer;
+            font-size: 1.5rem;
+            color: #6b7280;
+        }
+
+        .modal-close:hover {
+            color: #1f2937;
+        }
+
+        .modal-body p {
+            margin: 6px 0;
+            line-height: 1.5;
+        }
+
+        .modal-body select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d0d7de;
+            margin-top: 4px;
+        }
+
+        /* ===== LOGIN OVERLAY ===== */
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .login-box {
+            background: #fff;
+            padding: 2rem;
+            width: 92%;
+            max-width: 380px;
+            border: 1px solid #d0d7de;
+            text-align: center;
+        }
+
+        .login-box h3 {
+            color: #003366;
+            margin-bottom: 0.5rem;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 10px 14px;
+            margin: 8px 0;
+            border: 1px solid #d0d7de;
+            font-size: 1rem;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 10px;
+            background: #003366;
+            color: #fff;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+
+        .login-error {
+            color: #dc2626;
+            font-size: 0.8rem;
+            margin-top: 8px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .jpn-nav {
+                padding: 0 1rem;
+                height: auto;
+                flex-wrap: wrap;
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+
+            .jpn-nav .brand .title {
+                font-size: 1rem;
+            }
+
+            .jpn-nav .brand .logo-svg {
+                width: 36px;
+                height: 36px;
+            }
+
+            .jpn-nav .nav-links {
+                flex-wrap: wrap;
+            }
+
+            .hero-banner {
+                padding: 1.5rem 1rem;
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .hero-banner .hero-stats {
+                justify-content: center;
+            }
+
+            .controls-bar .search-box input {
+                width: 100%;
+            }
+
+            .controls-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .app-wrapper {
+                padding: 0 0.8rem 0.8rem 0.8rem;
+            }
+
+            .card-body {
+                padding: 1rem;
+            }
+
+            .quick-actions {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .firebase-status {
+            background: #fef3c7;
+            padding: 6px 14px;
+            font-size: 0.75rem;
+            display: inline-block;
+            border: 1px solid #f59e0b;
+            margin-bottom: 1rem;
+        }
+
+        .image-gallery {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .image-gallery img {
+            width: 44px;
+            height: 44px;
+            object-fit: cover;
+            cursor: pointer;
+            border: 1px solid #d0d7de;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 2rem;
+            color: #6b7280;
+        }
+
+        .empty-state .icon {
+            font-size: 3rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Email status indicator */
+        .email-status {
+            display: inline-block;
+            padding: 4px 12px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            border-radius: 4px;
+            margin-left: 8px;
+        }
+        .email-status.sent {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .email-status.pending {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .email-status.failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .email-status.disabled {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+
+        /* ===== FILTER TABS ===== */
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid #d0d7de;
+            padding-bottom: 4px;
+        }
+
+        .filter-tab {
+            padding: 6px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #6b7280;
+            border: none;
+            background: transparent;
+            transition: 0.15s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .filter-tab:hover {
+            color: #1f2937;
+        }
+
+        .filter-tab.active {
+            color: #003366;
+            border-bottom-color: #003366;
+        }
+
+        /* ===== PRINT BUTTON ===== */
+        .print-btn {
+            padding: 6px 14px;
+            background: #fff;
+            border: 1px solid #d0d7de;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+        .print-btn:hover {
+            background: #f1f3f5;
+        }
+
+        /* ===== RESPONSE TIME BADGE ===== */
+        .response-badge {
+            display: inline-block;
+            padding: 2px 10px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            border-radius: 4px;
+        }
+        .response-badge.fast {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .response-badge.medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .response-badge.slow {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* ===== PRIORITY FLAG ===== */
+        .priority-flag {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.6rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .priority-flag.urgent {
+            background: #dc2626;
+            color: #fff;
+            animation: pulse 1.5s infinite;
+        }
+        .priority-flag.high {
+            background: #f59e0b;
+            color: #fff;
+        }
+        .priority-flag.normal {
+            background: #6b7280;
+            color: #fff;
+        }
+
+        @keyframes pulse {
+            0%,
+            100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.6;
+            }
+        }
+
+        /* ===== NOTIFICATION BELL ===== */
+        .notification-bell {
+            position: relative;
+            cursor: pointer;
+            font-size: 1.2rem;
+            padding: 4px 8px;
+        }
+        .notification-bell .badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: #dc2626;
+            color: #fff;
+            font-size: 0.6rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            min-width: 18px;
+            text-align: center;
+        }
+
+        /* ===== DARK MODE TOGGLE ===== */
+        .dark-mode-toggle {
+            background: transparent;
+            border: none;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 4px 8px;
+        }
+        .dark-mode-toggle:hover {
+            color: #fff;
+        }
+
+        body.dark-mode {
+            background: #1a1a2e;
+        }
+        body.dark-mode .card {
+            background: #16213e;
+            border-color: #2a3a5e;
+        }
+        body.dark-mode .card-header {
+            background: #1a2744;
+            border-bottom-color: #1a8c4a;
+        }
+        body.dark-mode .card-header h2 {
+            color: #e0e7ff;
+        }
+        body.dark-mode .card-body {
+            color: #cbd5e1;
+        }
+        body.dark-mode .form-group label {
+            color: #cbd5e1;
+        }
+        body.dark-mode .form-group input,
+        body.dark-mode .form-group select,
+        body.dark-mode .form-group textarea {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #e0e7ff;
+        }
+        body.dark-mode .form-group input:focus,
+        body.dark-mode .form-group select:focus,
+        body.dark-mode .form-group textarea:focus {
+            border-color: #1a8c4a;
+            box-shadow: 0 0 0 3px rgba(26, 140, 74, 0.2);
+        }
+        body.dark-mode .chip {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .chip.active {
+            background: #1a8c4a;
+            color: #fff;
+        }
+        body.dark-mode .quick-action {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .quick-action:hover {
+            background: #1f2f4a;
+        }
+        body.dark-mode .stat-card {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .stat-number {
+            color: #60a5fa;
+        }
+        body.dark-mode .admin-table th {
+            background: #1a2744;
+            color: #cbd5e1;
+            border-color: #2a3a5e;
+        }
+        body.dark-mode .admin-table td {
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .admin-table tr:hover {
+            background: #1f2f4a;
+        }
+        body.dark-mode .table-wrapper {
+            border-color: #2a3a5e;
+        }
+        body.dark-mode .controls-bar .search-box input {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #e0e7ff;
+        }
+        body.dark-mode .controls-bar .filter-group select,
+        body.dark-mode .controls-bar .filter-group button {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .btn-outline:hover {
+            background: #1f2f4a;
+        }
+        body.dark-mode .preview-card {
+            background: #1a2744;
+            color: #cbd5e1;
+        }
+        body.dark-mode .modal-content {
+            background: #16213e;
+            color: #cbd5e1;
+            border-color: #2a3a5e;
+        }
+        body.dark-mode .modal-header {
+            border-bottom-color: #1a8c4a;
+            color: #e0e7ff;
+        }
+        body.dark-mode .login-box {
+            background: #16213e;
+            color: #cbd5e1;
+            border-color: #2a3a5e;
+        }
+        body.dark-mode .login-box h3 {
+            color: #60a5fa;
+        }
+        body.dark-mode .login-box input {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #e0e7ff;
+        }
+        body.dark-mode .file-upload-area {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .file-upload-area:hover {
+            border-color: #1a8c4a;
+            background: #1f2f4a;
+        }
+        body.dark-mode .file-preview {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .filter-tab {
+            color: #94a3b8;
+        }
+        body.dark-mode .filter-tab.active {
+            color: #60a5fa;
+            border-bottom-color: #60a5fa;
+        }
+        body.dark-mode .jpn-nav {
+            background: #0f1a2e;
+            border-bottom-color: #1a8c4a;
+        }
+        body.dark-mode .hero-banner {
+            background: linear-gradient(135deg, #0f1a2e 0%, #1a2744 50%, #0d2818 100%);
+            border-color: #1a8c4a;
+        }
+        body.dark-mode .toast-msg {
+            background: #1f2937;
+        }
+        body.dark-mode .tahap-radio {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .tahap-radio.selected {
+            background: #003366;
+            color: #fff;
+        }
+        body.dark-mode .badge-status {
+            background: #1a2744;
+            color: #60a5fa;
+        }
+        body.dark-mode .email-status {
+            background: #1a2744;
+            color: #cbd5e1;
+        }
+        body.dark-mode .email-status.sent {
+            background: #065f46;
+            color: #d1fae5;
+        }
+        body.dark-mode .email-status.pending {
+            background: #92400e;
+            color: #fef3c7;
+        }
+        body.dark-mode .email-status.failed {
+            background: #991b1b;
+            color: #fee2e2;
+        }
+        body.dark-mode .email-status.disabled {
+            background: #374151;
+            color: #9ca3af;
+        }
+        body.dark-mode .print-btn {
+            background: #1a2744;
+            border-color: #2a3a5e;
+            color: #cbd5e1;
+        }
+        body.dark-mode .print-btn:hover {
+            background: #1f2f4a;
+        }
+
+        /* Email setup guide */
+        .email-setup-guide {
+            background: #f0f7ff;
+            border: 1px solid #93c5fd;
+            padding: 12px 16px;
+            margin-bottom: 12px;
+            font-size: 0.85rem;
+            display: none;
+        }
+        .email-setup-guide.show {
+            display: block;
+        }
+        .email-setup-guide strong {
+            color: #1e40af;
+        }
+        .email-setup-guide .step {
+            margin: 4px 0;
+            padding-left: 20px;
+            position: relative;
+        }
+        .email-setup-guide .step::before {
+            content: "•";
+            position: absolute;
+            left: 4px;
+            color: #2563eb;
+            font-weight: 700;
+        }
+        body.dark-mode .email-setup-guide {
+            background: #1a2744;
+            border-color: #3b82f6;
+        }
+        body.dark-mode .email-setup-guide strong {
+            color: #60a5fa;
+        }
+        body.dark-mode .email-setup-guide .step::before {
+            color: #60a5fa;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== JPN NAVIGATION WITH LOGO ===== -->
+    <nav class="jpn-nav">
+        <div class="brand">
+            <div class="logo-container">
+                <div class="logo-svg">
+                    <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="10" y="25" width="80" height="55" rx="4" fill="#1a8c4a" stroke="white" stroke-width="2"/>
+                        <rect x="15" y="32" width="70" height="8" rx="2" fill="white" opacity="0.9"/>
+                        <rect x="15" y="45" width="70" height="8" rx="2" fill="white" opacity="0.7"/>
+                        <rect x="15" y="58" width="70" height="8" rx="2" fill="white" opacity="0.5"/>
+                        <circle cx="50" cy="15" r="10" fill="#f4b942" stroke="white" stroke-width="1.5"/>
+                        <rect x="46" y="22" width="8" height="10" fill="#f4b942" rx="1"/>
+                        <ellipse cx="47" cy="12" rx="4" ry="6" fill="#f59e0b"/>
+                        <ellipse cx="53" cy="12" rx="4" ry="6" fill="#f59e0b"/>
+                        <circle cx="25" cy="22" r="2" fill="white" opacity="0.8"/>
+                        <circle cx="75" cy="22" r="2" fill="white" opacity="0.8"/>
+                        <text x="50" y="70" text-anchor="middle" font-size="8" fill="white" font-weight="700">JPN</text>
+                        <text x="50" y="80" text-anchor="middle" font-size="5" fill="white" opacity="0.8">Perlis</text>
+                    </svg>
+                </div>
+                <div class="title">
+                    e-Aduan JPN Perlis
+                    <small>Kementerian Pendidikan Malaysia</small>
+                </div>
+            </div>
+        </div>
+        <div class="nav-links">
+            <button class="nav-btn active" id="navUserBtn">📝 Laporan Baru</button>
+            <button class="nav-btn" id="navAdminBtn">🛡️ Panel Admin</button>
+            <span class="notification-bell" id="notificationBell" title="Notifikasi">
+                🔔
+                <span class="badge" id="notificationBadge" style="display:none;">0</span>
+            </span>
+            <button class="dark-mode-toggle" id="darkModeToggle" title="Tukar mod gelap/terang">🌙</button>
+        </div>
+    </nav>
+
+    <div class="app-wrapper">
+
+        <!-- ===== HERO BANNER ===== -->
+        <div class="hero-banner">
+            <div class="hero-text">
+                <h1>🏫 Sistem Aduan Kerosakan Sekolah</h1>
+                <p>Laporkan kerosakan dengan mudah & pantas · JPN Perlis</p>
+            </div>
+            <div class="hero-stats" id="heroStats">
+                <div class="stat-item">
+                    <div class="number" id="heroTotal">0</div>
+                    <div class="label">Jumlah Aduan</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number" id="heroToday">0</div>
+                    <div class="label">Hari Ini</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number" id="heroAktif">0</div>
+                    <div class="label">Aktif</div>
+                </div>
+                <div class="stat-item">
+                    <div class="number" id="heroSelesai">0</div>
+                    <div class="label">Selesai</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== QUICK ACTIONS ===== -->
+        <div class="quick-actions">
+            <div class="quick-action" onclick="document.getElementById('reportForm').scrollIntoView({behavior:'smooth'})">
+                <span class="icon">📝</span>
+                <span class="label">Aduan Baru</span>
+            </div>
+            <div class="quick-action" onclick="document.getElementById('navAdminBtn').click()">
+                <span class="icon">🛡️</span>
+                <span class="label">Panel Admin</span>
+            </div>
+            <div class="quick-action" onclick="window.open('tel:04-9761234')">
+                <span class="icon">📞</span>
+                <span class="label">Hubungi JPN</span>
+            </div>
+            <div class="quick-action" onclick="showToast('Panduan: Isi semua maklumat dan lampirkan gambar kerosakan.', false)">
+                <span class="icon">📖</span>
+                <span class="label">Panduan</span>
+            </div>
+            <div class="quick-action" onclick="window.print()">
+                <span class="icon">🖨️</span>
+                <span class="label">Cetak</span>
+            </div>
+            <div class="quick-action" id="quickFilterAll">
+                <span class="icon">📊</span>
+                <span class="label">Semua Aduan</span>
+            </div>
+        </div>
+
+        <!-- ===== EMAIL SETUP GUIDE ===== -->
+        <div class="email-setup-guide" id="emailSetupGuide">
+            <strong>📧 Konfigurasi Emel Diperlukan</strong>
+            <div class="step">Daftar percuma di <a href="https://www.emailjs.com/" target="_blank">EmailJS.com</a></div>
+            <div class="step">Buat Service (Gmail/Outlook) dan dapatkan Service ID</div>
+            <div class="step">Buat Email Template dan dapatkan Template ID</div>
+            <div class="step">Gantikan <strong>YOUR_EMAILJS_PUBLIC_KEY</strong>, <strong>YOUR_EMAILJS_SERVICE_ID</strong>, <strong>YOUR_EMAILJS_TEMPLATE_ID</strong> dalam kod</div>
+            <div class="step">Atau gunakan emel manual: <strong>upem.jpnperlis@moe.gov.my</strong> (Aduan tetap disimpan walaupun emel tidak dihantar)</div>
+        </div>
+
+        <!-- ===== USER PANEL ===== -->
+        <div id="userPanel" class="card">
+            <div class="card-header">
+                <h2>📋 Laporan Kerosakan Sekolah</h2>
+                <span class="badge-jpn">BORANG ADUAN</span>
+                <span class="email-status pending" id="emailStatusHeader">📧 Notifikasi Emel</span>
+            </div>
+            <div class="card-body">
+                <div id="firestoreUserStatus" class="firebase-status">⏳ Menyambung ke Firestore...</div>
+                <form id="reportForm">
+
+                    <div class="form-group">
+                        <label>👤 Nama Penuh <span class="required">*</span></label>
+                        <input type="text" id="nama" placeholder="cth: En. Amirul Hakim" required>
+                    </div>
+
+                    <div class="row-2">
+                        <div class="form-group">
+                            <label>🧑‍🏫 Jawatan <span class="required">*</span></label>
+                            <select id="jawatan" required>
+                                <option value="">-- Pilih --</option>
+                                <option value="Guru">Guru</option>
+                                <option value="Kerani">Kerani</option>
+                                <option value="Staf Lain">Staf Lain</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>📞 No. Telefon <span class="required">*</span></label>
+                            <input type="tel" id="telefon" placeholder="012-3456789" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label>📅 Tarikh Laporan</label>
+                        <input type="date" id="tarikhAduan">
+                    </div>
+
+                    <div class="form-group">
+                        <label>🏫 Nama Sekolah <span class="required">*</span></label>
+                        <select id="sekolahSelect" required>
+                            <option value="">-- Pilih Sekolah --</option>
+                        </select>
+                        <input type="text" id="sekolahLain" placeholder="Atau taip nama sekolah lain" style="margin-top: 6px; display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📍 Lokasi Kerosakan <span class="required">*</span></label>
+                        <select id="lokasiRosak" required>
+                            <option value="">-- Pilih lokasi --</option>
+                            <option value="Bilik Darjah">🏫 Bilik Darjah</option>
+                            <option value="Makmal Sains">🧪 Makmal Sains</option>
+                            <option value="Tandas">🚽 Tandas</option>
+                            <option value="Bilik Guru">👩‍🏫 Bilik Guru</option>
+                            <option value="Pejabat">📂 Pejabat</option>
+                            <option value="Padang / Kantin">⚽ Padang / Kantin</option>
+                            <option value="Lain-lain">✨ Lain-lain (isi tempat)</option>
+                        </select>
+                        <input type="text" id="lokasiLain" placeholder="Nyatakan lokasi lain" style="margin-top: 6px; display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>🔧 Jenis Kerosakan (boleh pilih lebih satu) <span class="required">*</span></label>
+                        <div class="chip-group" id="damageChips">
+                            <div class="chip" data-value="Lampu/Kipas rosak">💡 Lampu/Kipas</div>
+                            <div class="chip" data-value="Paip/Tandas bocor">💧 Paip/Tandas</div>
+                            <div class="chip" data-value="Pintu/Tingkap rosak">🚪 Pintu/Tingkap</div>
+                            <div class="chip" data-value="Kerusi/Meja rosak">🪑 Kerusi/Meja</div>
+                            <div class="chip" data-value="Papan putih rosak">📝 Papan putih</div>
+                            <div class="chip" data-value="Soket/Pendawaian">⚡ Soket</div>
+                            <div class="chip" data-value="Siling/Dinding retak">🧱 Siling/Dinding</div>
+                            <div class="chip" data-value="Lain-lain">🔧 Lain-lain (isi)</div>
+                        </div>
+                        <input type="text" id="lainDesc" placeholder="Sila nyatakan kerosakan lain" style="margin-top: 6px; display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📝 Huraian lanjut</label>
+                        <textarea id="huraianDetail" rows="3" placeholder="Terangkan secara ringkas keadaan kerosakan..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>⚠️ Tahap Kerosakan (pilih satu) <span class="required">*</span></label>
+                        <div class="tahap-group" id="tahapGroup">
+                            <div class="tahap-radio" data-tahap="Ringan">🟢 Ringan</div>
+                            <div class="tahap-radio" data-tahap="Sederhana">🟡 Sederhana</div>
+                            <div class="tahap-radio" data-tahap="Kritikal">🔴 Kritikal</div>
+                        </div>
+                        <input type="hidden" id="selectedTahap">
+                    </div>
+
+                    <div class="form-group">
+                        <label>🛠️ Tindakan disyorkan</label>
+                        <div class="chip-group" id="actionChips">
+                            <div class="chip" data-action="Baik pulih segera">🔧 Baik pulih segera</div>
+                            <div class="chip" data-action="Gantian alat ganti">🔄 Gantian alat ganti</div>
+                            <div class="chip" data-action="Rujuk kontraktor">🏗️ Rujuk kontraktor</div>
+                            <div class="chip" data-action="Lain-lain">📌 Lain-lain</div>
+                        </div>
+                        <input type="text" id="actionLainText" placeholder="Tindakan lain yang disyorkan" style="margin-top: 6px; display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📌 Pernah dilaporkan sebelum ini?</label>
+                        <div class="chip-group" id="everGroup">
+                            <div class="chip" data-ever="Ya">✅ Ya</div>
+                            <div class="chip" data-ever="Tidak">❌ Tidak</div>
+                        </div>
+                        <input type="text" id="everDate" placeholder="Jika Ya, nyatakan tarikh sebelum ini" style="margin-top: 6px; display: none;">
+                    </div>
+
+                    <div class="form-group">
+                        <label>📸 Gambar Kerosakan (maks 5 gambar)</label>
+                        <div class="file-upload-area" id="fileUploadArea">
+                            <p>📤 Klik atau seret gambar ke sini</p>
+                            <input type="file" id="fileInput" accept="image/*" multiple>
+                        </div>
+                        <div class="file-list" id="fileList"></div>
+                        <div class="upload-progress" id="uploadProgress">
+                            <div class="progress-bar" id="progressBar"></div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button type="button" id="previewBtn" class="btn btn-outline">👀 Pratinjau</button>
+                        <button type="reset" id="resetBtn" class="btn btn-outline">🔄 Reset</button>
+                        <button type="submit" class="btn btn-primary" id="submitBtn">💾 Hantar ke Firestore</button>
+                    </div>
+
+                    <div id="previewArea" class="preview-card">
+                        <strong>📄 Ringkasan Aduan</strong>
+                        <div id="previewMsg" style="margin-top: 6px;"></div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- ===== ADMIN PANEL ===== -->
+        <div id="adminPanel" class="card" style="display: none;">
+            <div class="card-header">
+                <h2>🛡️ Panel Pentadbir JPN Perlis</h2>
+                <span class="badge-jpn">ADMIN</span>
+                <button class="print-btn" onclick="window.print()">🖨️ Cetak</button>
+            </div>
+            <div class="card-body">
+                <div id="firestoreAdminStatus" class="firebase-status">⏳ Menyambung ke Firestore...</div>
+                <div id="adminLoadingMsg" style="text-align:center;padding:1.5rem;color:#003366;">Memuatkan data dari Firestore...</div>
+                <div id="adminContent" style="display: none;">
+
+                    <!-- Stats -->
+                    <div class="stats-grid" id="statsContainer">
+                        <div class="stat-card"><div class="stat-number" id="totalReports">0</div><div class="stat-label">Jumlah Aduan</div></div>
+                        <div class="stat-card"><div class="stat-number" id="ringanCount">0</div><div class="stat-label">Ringan</div></div>
+                        <div class="stat-card"><div class="stat-number" id="sederhanaCount">0</div><div class="stat-label">Sederhana</div></div>
+                        <div class="stat-card"><div class="stat-number" id="kritikalCount">0</div><div class="stat-label">Kritikal</div></div>
+                        <div class="stat-card"><div class="stat-number" id="avgResponseTime">0</div><div class="stat-label">Purata Tindakan (hari)</div></div>
+                    </div>
+
+                    <!-- Filter Tabs -->
+                    <div class="filter-tabs" id="filterTabs">
+                        <button class="filter-tab active" data-filter="all">📋 Semua</button>
+                        <button class="filter-tab" data-filter="Aktif">🟢 Aktif</button>
+                        <button class="filter-tab" data-filter="Dalam Tindakan">🟡 Dalam Tindakan</button>
+                        <button class="filter-tab" data-filter="Selesai">✅ Selesai</button>
+                        <button class="filter-tab" data-filter="Kritikal">🔴 Kritikal</button>
+                        <button class="filter-tab" data-filter="Ringan">🟢 Ringan</button>
+                    </div>
+
+                    <!-- Controls -->
+                    <div class="controls-bar">
+                        <div class="search-box">
+                            <input type="text" id="searchInput" placeholder="🔍 Cari nama / sekolah / ID">
+                        </div>
+                        <div class="filter-group">
+                            <select id="filterTahap">
+                                <option value="all">Semua Tahap</option>
+                                <option value="Ringan">Ringan</option>
+                                <option value="Sederhana">Sederhana</option>
+                                <option value="Kritikal">Kritikal</option>
+                            </select>
+                            <select id="filterStatus">
+                                <option value="all">Semua Status</option>
+                                <option value="Aktif">Aktif</option>
+                                <option value="Dalam Tindakan">Dalam Tindakan</option>
+                                <option value="Selesai">Selesai</option>
+                            </select>
+                            <button id="refreshBtn" class="btn-outline">🔄 Refresh</button>
+                            <button id="exportBtn" class="btn-outline">📎 Export CSV</button>
+                            <button id="clearAllBtn" class="btn-danger">🗑️ Kosongkan</button>
+                        </div>
+                    </div>
+
+                    <!-- Table -->
+                    <div class="table-wrapper">
+                        <table class="admin-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th><th>Tarikh</th><th>Pelapor</th><th>Sekolah</th>
+                                    <th>Kerosakan</th><th>Tahap</th><th>Status</th><th>Gambar</th><th>Emel</th><th>Urus</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tableBody">
+                                <tr><td colspan="10" style="text-align:center;padding:1rem;">Loading...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toastMsg" class="toast-msg">✅ Berjaya</div>
+
+    <!-- ===== MODAL ===== -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>📄 Butiran Aduan</span>
+                <span class="modal-close" id="closeModalBtn">&times;</span>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <p><strong>ID:</strong> <span id="modalId"></span></p>
+                <p><strong>Pelapor:</strong> <span id="modalNama"></span></p>
+                <p><strong>Jawatan:</strong> <span id="modalJawatan"></span></p>
+                <p><strong>Telefon:</strong> <span id="modalTelefon"></span></p>
+                <p><strong>Sekolah:</strong> <span id="modalSekolah"></span></p>
+                <p><strong>Lokasi:</strong> <span id="modalLokasi"></span></p>
+                <p><strong>Jenis Kerosakan:</strong> <span id="modalDamages"></span></p>
+                <p><strong>Huraian:</strong> <span id="modalHuraian"></span></p>
+                <p><strong>Tahap:</strong> <span id="modalTahap"></span></p>
+                <p><strong>Tindakan:</strong> <span id="modalTindakan"></span></p>
+                <p><strong>Gambar:</strong> <span id="modalImages"></span></p>
+                <p><strong>Status:</strong>
+                    <select id="editStatusSelect">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Dalam Tindakan">Dalam Tindakan</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+                </p>
+                <p><strong>Emel Dihantar:</strong> <span id="modalEmailSent"></span></p>
+                <p><strong>Masa Dihantar:</strong> <span id="modalTimestamp"></span></p>
+                <hr style="margin:12px 0;border-color:#d0d7de;">
+                <button id="saveStatusBtn" class="btn btn-primary" style="width:100%;">💾 Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ======================= EMAILJS CONFIG =======================
+        // 📧 DAFTAR PERCUMA DI https://www.emailjs.com/
+        // GANTIKAN nilai di bawah dengan kredensial EmailJS anda
+        // Jika tidak mahu guna emel, biarkan sahaja - aduan tetap disimpan ke Firestore!
+        const EMAILJS_CONFIG = {
+            publicKey: "YOUR_EMAILJS_PUBLIC_KEY",    // Ganti dengan Public Key dari EmailJS
+            serviceID: "YOUR_EMAILJS_SERVICE_ID",     // Ganti dengan Service ID
+            templateID: "YOUR_EMAILJS_TEMPLATE_ID"    // Ganti dengan Template ID
+        };
+
+        // ======================= FIREBASE CONFIG =======================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNZSo6IWnnOtz_4X6lceztU-luLowzNVo",
+            authDomain: "e-aduan-7a78b.firebaseapp.com",
+            projectId: "e-aduan-7a78b",
+            storageBucket: "e-aduan-7a78b.firebasestorage.app",
+            messagingSenderId: "86686632267",
+            appId: "1:86686632267:web:949c39cd4854f5352740ce",
+            measurementId: "G-MJQV5C46E4"
+        };
+
+        // ====== JANGAN UBAH ======
+        let db, storage;
+        let firestoreReady = false;
+        let isAdminAuthenticated = false;
+        let currentAduanList = [];
+        let currentEditId = null;
+        let unsubscribeRealtime = null;
+        let selectedFiles = [];
+        let emailjsReady = false;
+        let currentFilter = 'all';
+        let emailConfigured = false;
+
+        const SCHOOLS = [
+            "SK ABI", "SK BATU BERTANGKUP", "SK BEHOR EMPIANG", "SK BESERI", "SK BINTONG",
+            "SK BOHOR MALI", "SK BUKIT KETERI", "SK CHANGKAT JAWI", "SK CHUPING", "SK DATO AHMAD MUSA",
+            "SK DATO KAYAMAN", "SK DATO WAN AHMAD", "SK GUAR JENTIK", "SK GUAR NANGKA",
+            "SK INSTITUT PENDIDIKAN GURU MALAYSIA", "SK JALAN RAJA SYED ALWI", "SK JEJAWI", "SK JELEMPOK",
+            "SK KAMPONG SALANG", "SK KAMPONG SERDANG", "SK KAYANG", "SK KUALA PERLIS", "SK KUBANG GAJAH",
+            "SK LONG BOH", "SK LUBUK SIREH", "SK ORAN", "SK PADANG BESAR SELATAN", "SK PADANG BESAR UTARA",
+            "SK PADANG KERIA", "SK PADANG KOTA", "SK PADANG MELANGIT", "SK PANGGAS", "SK PANGGAU",
+            "SK PAUH", "SK PAYA", "SK PUTRA", "SK RAJA PEREMPUAN BUDRIAH", "SK SANGLANG", "SK SANTAN",
+            "SK SEBERANG RAMAI", "SK SENA", "SK SERI INDERA", "SK SERI PERLIS", "SK SERI TUNJONG",
+            "SK SIMPANG AMPAT", "SK STELLA MARIS", "SK SUNGAI BARU", "SK SUNGAI BEREMBANG",
+            "SK SYED HUSSEIN", "SK TAMBUN TULANG", "SK TENGKU BUDRIAH", "SK TITI TINGGI",
+            "SK TITI TO' BANDAR", "SK UJONG BATU", "SK UTAN AJI", "SK (FELDA) CHUPING",
+            "SK (FELDA) MATA AIR", "SK (FELDA) RIMBA MAS", "SMK ABI", "SMK SYED HUSSEIN",
+            "SMK BESERI", "SMK DATO' ALI AHMAD", "SMK DATO' SHEIKH AHMAD", "SMK DATUK JAAFAR HASSAN",
+            "SMK DERMA", "SMK GUAR NANGKA", "SMK KUALA PERLIS", "SMK MATA AYER",
+            "SMK PADANG BESAR UTARA", "SMK PERLIS", "SMK PUTRA",
+            "SMK RAJA PUAN MUDA TENGKU FAUZIAH", "SMK SANGLANG", "SMK SYED AHMAD", "SMK SYED ALWI",
+            "SMK SYED HASSAN", "SMK SYED SAFFI", "SMK SYED SIRAJUDDIN", "SMK TENGKU BUDRIAH",
+            "SMK TENGKU SULAIMAN", "SMK TUANKU LAILATUL SHAHREEN", "SMKA (P) ALAWIYAH", "SMKA ARAU",
+            "SJK(C) CHIN HUN", "SJK(C) CHOON SIEW", "SJK(C) HWA AIK", "SJK(C) KHAY BENG",
+            "SJK(C) KHOON AIK", "SJK(C) KONG AIK", "SJK(C) KONG HWA", "SJK(C) PADANG BESAR UTARA",
+            "SJK(C) SIMPANG EMPAT", "SJK(C) SIN MIN", "SJK(T) KANGAR",
+            "SEKOLAH AGAMA AL-ISLAHIYAH (MENENGAH)", "SEKOLAH AGAMA AL-ISLAHIYAH (RENDAH)",
+            "SEKOLAH RENDAH ISLAM 1", "SEKOLAH RENDAH ISLAM II", "SEKOLAH RENDAH ISLAM III",
+            "SMA AL MADRASAH AL ALAWIYAH AD DINIAH"
+        ];
+
+        const ADMIN_USERNAME = "admin";
+        const ADMIN_PASSWORD = "admin";
+
+        // ===== INIT EMAILJS =====
+        function initEmailJS() {
+            const isConfigured = EMAILJS_CONFIG.publicKey !== "YOUR_EMAILJS_PUBLIC_KEY" &&
+                EMAILJS_CONFIG.serviceID !== "YOUR_EMAILJS_SERVICE_ID" &&
+                EMAILJS_CONFIG.templateID !== "YOUR_EMAILJS_TEMPLATE_ID";
+
+            if (isConfigured) {
+                try {
+                    emailjs.init(EMAILJS_CONFIG.publicKey);
+                    emailjsReady = true;
+                    emailConfigured = true;
+                    document.querySelector('.email-status').textContent = '📧 Emel Aktif';
+                    document.querySelector('.email-status').className = 'email-status sent';
+                    document.getElementById('emailSetupGuide').classList.remove('show');
+                    console.log("EmailJS initialized successfully");
+                } catch (error) {
+                    console.error("EmailJS init error:", error);
+                    emailConfigured = false;
+                    document.querySelector('.email-status').textContent = '⚠️ Ralat Emel';
+                    document.querySelector('.email-status').className = 'email-status failed';
+                    document.getElementById('emailSetupGuide').classList.add('show');
+                }
+            } else {
+                console.warn("EmailJS not configured. Email notifications will be skipped.");
+                emailConfigured = false;
+                document.querySelector('.email-status').textContent = '📧 Emel Tidak Dikonfigurasi';
+                document.querySelector('.email-status').className = 'email-status disabled';
+                document.getElementById('emailSetupGuide').classList.add('show');
+            }
+        }
+
+        // ===== SEND EMAIL NOTIFICATION =====
+        async function sendEmailNotification(aduanData) {
+            if (!emailjsReady || !emailConfigured) {
+                console.warn("EmailJS not ready. Email notification skipped.");
+                return { success: false, message: "Email service not configured", skipped: true };
+            }
+
+            try {
+                const templateParams = {
+                    to_email: "upem.jpnperlis@moe.gov.my",
+                    from_name: aduanData.nama || "Pelapor",
+                    from_email: "e-aduan@jpnperlis.gov.my",
+                    subject: `ADUAN BARU: ${aduanData.id} - ${aduanData.sekolah}`,
+                    message: `
+                        ADUAN KEROSAKAN SEKOLAH
+                        =========================
+                        ID Aduan: ${aduanData.id}
+                        Tarikh: ${aduanData.tarikh || new Date().toISOString().split('T')[0]}
+                        Nama Pelapor: ${aduanData.nama}
+                        Jawatan: ${aduanData.jawatan}
+                        Telefon: ${aduanData.telefon}
+                        Sekolah: ${aduanData.sekolah}
+                        Lokasi: ${aduanData.lokasi}
+                        Jenis Kerosakan: ${(aduanData.damages || []).join(', ')}
+                        Tahap: ${aduanData.tahap}
+                        Tindakan Disyorkan: ${(aduanData.tindakan || []).join('; ')}
+                        Pernah Dilaporkan: ${aduanData.pernahLapor}
+                        Huraian: ${aduanData.huraian || 'Tiada huraian tambahan'}
+                        Gambar: ${(aduanData.imageUrls || []).length > 0 ? (aduanData.imageUrls || []).length + ' gambar dilampirkan' : 'Tiada gambar'}
+                        Status: ${aduanData.status || 'Aktif'}
+                        =========================
+                        Sila log masuk ke sistem e-Aduan untuk tindakan selanjutnya.
+                        https://e-aduan-7a78b.web.app
+                    `,
+                    reply_to: "upem.jpnperlis@moe.gov.my"
+                };
+
+                const response = await emailjs.send(
+                    EMAILJS_CONFIG.serviceID,
+                    EMAILJS_CONFIG.templateID,
+                    templateParams
+                );
+
+                console.log("Email sent successfully:", response);
+                return { success: true, message: "Email sent" };
+            } catch (error) {
+                console.error("Email send error:", error);
+                return { success: false, message: error.message || "Failed to send email" };
+            }
+        }
+
+        // ===== INIT FIREBASE =====
+        function initFirebase() {
+            try {
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                storage = firebase.storage();
+                firestoreReady = true;
+                document.getElementById('firestoreUserStatus').innerHTML = '✅ Firestore & Storage bersambung';
+                document.getElementById('firestoreUserStatus').style.background = '#d1fae5';
+                document.getElementById('firestoreUserStatus').style.borderColor = '#1a8c4a';
+                if (document.getElementById('firestoreAdminStatus')) {
+                    document.getElementById('firestoreAdminStatus').innerHTML = '✅ Firestore & Storage bersambung';
+                    document.getElementById('firestoreAdminStatus').style.background = '#d1fae5';
+                    document.getElementById('firestoreAdminStatus').style.borderColor = '#1a8c4a';
+                }
+                loadUserSchools();
+                console.log("Firebase initialized");
+            } catch (error) {
+                console.error("Firebase init error:", error);
+                document.getElementById('firestoreUserStatus').innerHTML = '⚠️ Gagal sambung: ' + error.message;
+                document.getElementById('firestoreUserStatus').style.background = '#fee2e2';
+                document.getElementById('firestoreUserStatus').style.borderColor = '#dc2626';
+                showToast("Ralat: " + error.message, true);
+            }
+        }
+
+        // ===== FILE UPLOAD =====
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const fileUploadArea = document.getElementById('fileUploadArea');
+
+        fileUploadArea.addEventListener('click', () => fileInput.click());
+        fileUploadArea.addEventListener('dragover', (e) => { e.preventDefault();
+            fileUploadArea.style.borderColor = '#003366'; });
+        fileUploadArea.addEventListener('dragleave', () => { fileUploadArea.style.borderColor = '#d0d7de'; });
+        fileUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUploadArea.style.borderColor = '#d0d7de';
+            handleFiles(e.dataTransfer.files);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            handleFiles(e.target.files);
+            fileInput.value = '';
+        });
+
+        function handleFiles(files) {
+            for (let file of files) {
+                if (selectedFiles.length >= 5) {
+                    showToast('Maksimum 5 gambar', true);
+                    break;
+                }
+                if (!file.type.startsWith('image/')) {
+                    showToast('Sila pilih gambar', true);
+                    continue;
+                }
+                selectedFiles.push(file);
+                displayFilePreview(file);
+            }
+        }
+
+        function displayFilePreview(file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const div = document.createElement('div');
+                div.className = 'file-preview';
+                div.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview">
+                        <span>${file.name.substring(0, 15)}</span>
+                        <span class="remove-file" data-filename="${file.name}">✕</span>
+                    `;
+                fileList.appendChild(div);
+                div.querySelector('.remove-file').addEventListener('click', () => {
+                    const idx = selectedFiles.findIndex(f => f.name === file.name);
+                    if (idx > -1) { selectedFiles.splice(idx, 1);
+                        div.remove(); }
+                });
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function uploadImages(aduanId) {
+            const urls = [];
+            const progressBar = document.getElementById('progressBar');
+            const progressContainer = document.getElementById('uploadProgress');
+            progressContainer.style.display = 'block';
+
+            for (let i = 0; i < selectedFiles.length; i++) {
+                const file = selectedFiles[i];
+                const path = `eAduan/${aduanId}/${Date.now()}_${file.name}`;
+                const ref = storage.ref(path);
+                const uploadTask = ref.put(file);
+
+                await new Promise((resolve, reject) => {
+                    uploadTask.on('state_changed',
+                        (snapshot) => {
+                            const pct = (snapshot.bytesTransferred / snapshot.totalBytes) * 100;
+                            progressBar.style.width = pct + '%';
+                        },
+                        (error) => reject(error),
+                        async () => {
+                            const url = await ref.getDownloadURL();
+                            urls.push(url);
+                            resolve();
+                        }
+                    );
+                });
+            }
+
+            progressContainer.style.display = 'none';
+            progressBar.style.width = '0%';
+            return urls;
+        }
+
+        // ===== FORM FUNCTIONS =====
+        function loadUserSchools() {
+            const sel = document.getElementById('sekolahSelect');
+            SCHOOLS.forEach(s => { let opt = new Option(s, s);
+                sel.appendChild(opt); });
+            sel.appendChild(new Option("✨ Lain-lain (taip manual)", "LAIN-LAIN"));
+            document.getElementById('sekolahSelect').addEventListener('change', function() {
+                document.getElementById('sekolahLain').style.display = this.value === 'LAIN-LAIN' ? 'block' : 'none';
+            });
+            document.getElementById('lokasiRosak').addEventListener('change', function() {
+                document.getElementById('lokasiLain').style.display = this.value === 'Lain-lain' ? 'block' : 'none';
+            });
+            document.getElementById('tarikhAduan').value = new Date().toISOString().split('T')[0];
+            initUIHandlers();
+        }
+
+        function initUIHandlers() {
+            document.querySelectorAll('#damageChips .chip').forEach(c => {
+                c.onclick = () => {
+                    c.classList.toggle('active');
+                    if (c.dataset.value === 'Lain-lain') {
+                        document.getElementById('lainDesc').style.display = c.classList.contains('active') ? 'block' :
+                            'none';
+                    }
+                };
+            });
+            document.querySelectorAll('#actionChips .chip').forEach(c => {
+                c.onclick = () => {
+                    c.classList.toggle('active');
+                    if (c.dataset.action === 'Lain-lain') {
+                        document.getElementById('actionLainText').style.display = c.classList.contains('active') ?
+                            'block' : 'none';
+                    }
+                };
+            });
+            document.querySelectorAll('#everGroup .chip').forEach(c => {
+                c.onclick = () => {
+                    document.querySelectorAll('#everGroup .chip').forEach(x => x.classList.remove('active'));
+                    c.classList.add('active');
+                    const val = c.dataset.ever;
+                    document.getElementById('everDate').style.display = val === 'Ya' ? 'block' : 'none';
+                    if (val !== 'Ya') document.getElementById('everDate').value = '';
+                };
+            });
+            document.querySelectorAll('.tahap-radio').forEach(btn => {
+                btn.onclick = () => {
+                    document.querySelectorAll('.tahap-radio').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    document.getElementById('selectedTahap').value = btn.dataset.tahap;
+                };
+            });
+        }
+
+        function generateId() { return 'AD' + Date.now() + Math.floor(Math.random() * 1000); }
+
+        function getFormData() {
+            let sekolah = document.getElementById('sekolahSelect').value;
+            if (sekolah === 'LAIN-LAIN') sekolah = document.getElementById('sekolahLain').value.trim() || "Sekolah lain";
+            let lokasi = document.getElementById('lokasiRosak').value;
+            if (lokasi === 'Lain-lain') lokasi = document.getElementById('lokasiLain').value.trim() || "Lokasi lain";
+            let damages = [];
+            document.querySelectorAll('#damageChips .chip.active').forEach(c => {
+                let v = c.dataset.value;
+                if (v === 'Lain-lain') {
+                    let otherVal = document.getElementById('lainDesc').value.trim();
+                    damages.push(otherVal || "Lain-lain");
+                } else { damages.push(v); }
+            });
+            let actions = [];
+            document.querySelectorAll('#actionChips .chip.active').forEach(c => {
+                let a = c.dataset.action;
+                if (a === 'Lain-lain') {
+                    let otherAct = document.getElementById('actionLainText').value.trim();
+                    actions.push(otherAct || "Lain-lain");
+                } else { actions.push(a); }
+            });
+            let everActive = document.querySelector('#everGroup .chip.active');
+            let pernah = everActive ? everActive.dataset.ever : "Tidak";
+            return {
+                id: generateId(),
+                tarikh: document.getElementById('tarikhAduan').value,
+                nama: document.getElementById('nama').value.trim() || "",
+                jawatan: document.getElementById('jawatan').value || "",
+                telefon: document.getElementById('telefon').value.trim() || "",
+                sekolah: sekolah || "",
+                lokasi: lokasi || "",
+                damages: damages,
+                huraian: document.getElementById('huraianDetail').value.trim() || "",
+                tahap: document.getElementById('selectedTahap').value || "",
+                tindakan: actions,
+                pernahLapor: pernah,
+                tarikhLaporSebelum: document.getElementById('everDate').value || "",
+                status: "Aktif",
+                timestamp: new Date().toISOString(),
+                imageUrls: [],
+                emailSent: false
+            };
+        }
+
+        function validateForm() {
+            let d = getFormData();
+            if (!d.nama || !d.jawatan || !d.telefon || !d.sekolah || !d.lokasi || d.damages.length === 0 || !d.tahap) {
+                let msg = "";
+                if (!d.nama) msg = "Nama Penuh";
+                else if (!d.jawatan) msg = "Jawatan";
+                else if (!d.telefon) msg = "No. Telefon";
+                else if (!d.sekolah) msg = "Sekolah";
+                else if (!d.lokasi) msg = "Lokasi";
+                else if (d.damages.length === 0) msg = "Jenis Kerosakan";
+                else if (!d.tahap) msg = "Tahap Kerosakan";
+                showToast(`⚠️ Sila lengkapkan: ${msg}`, true);
+                return false;
+            }
+            return true;
+        }
+
+        function preview() {
+            let d = getFormData();
+            document.getElementById('previewMsg').innerHTML =
+                `<strong>Pelapor:</strong> ${d.nama}<br><strong>Sekolah:</strong> ${d.sekolah}<br><strong>Kerosakan:</strong> ${d.damages.join(', ')}<br><strong>Tahap:</strong> ${d.tahap}<br><strong>Gambar:</strong> ${selectedFiles.length} fail`;
+            document.getElementById('previewArea').style.display = 'block';
+        }
+
+        document.getElementById('previewBtn').onclick = (e) => { e.preventDefault(); if (validateForm()) preview(); };
+
+        document.getElementById('reportForm').onsubmit = async (e) => {
+            e.preventDefault();
+            if (!firestoreReady) { showToast("Firebase belum siap", true); return; }
+            if (!validateForm()) return;
+
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = '⏳ Menghantar...';
+
+            try {
+                let newAduan = getFormData();
+
+                // Upload images first
+                if (selectedFiles.length > 0) {
+                    const urls = await uploadImages(newAduan.id);
+                    newAduan.imageUrls = urls;
+                }
+
+                // Save to Firestore
+                await db.collection("eAduan").doc(newAduan.id).set(newAduan);
+                showToast("✅ Aduan berjaya dihantar ke Firestore!", false);
+
+                // Send email notification (if configured)
+                if (emailConfigured) {
+                    const emailResult = await sendEmailNotification(newAduan);
+                    if (emailResult.success) {
+                        await db.collection("eAduan").doc(newAduan.id).update({ emailSent: true });
+                        showToast("📧 Emel notifikasi dihantar ke JPN Perlis", false);
+                    } else {
+                        showToast("⚠️ Aduan disimpan tetapi emel gagal dihantar", true);
+                    }
+                } else {
+                    // Email not configured - just log it
+                    console.log("Email not configured. Aduan saved to Firestore only.");
+                    // Show a subtle notification
+                    setTimeout(() => {
+                        showToast("💾 Aduan disimpan. Emel tidak dihantar (sila konfigurasi EmailJS)", true);
+                    }, 1500);
+                }
+
+                // Reset form
+                document.getElementById('reportForm').reset();
+                document.getElementById('tarikhAduan').value = new Date().toISOString().split('T')[0];
+                document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+                document.querySelectorAll('.tahap-radio.selected').forEach(b => b.classList.remove('selected'));
+                document.getElementById('selectedTahap').value = '';
+                document.getElementById('lainDesc').style.display = 'none';
+                document.getElementById('actionLainText').style.display = 'none';
+                document.getElementById('everDate').style.display = 'none';
+                document.getElementById('everDate').value = '';
+                document.getElementById('previewArea').style.display = 'none';
+                selectedFiles = [];
+                fileList.innerHTML = '';
+
+                if (isAdminAuthenticated) await loadAdminData();
+            } catch (error) {
+                console.error("Error:", error);
+                showToast("Ralat: " + error.message, true);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = '💾 Hantar ke Firestore';
+            }
+        };
+
+        document.getElementById('resetBtn').onclick = () => {
+            setTimeout(() => {
+                document.querySelectorAll('.chip.active').forEach(c => c.classList.remove('active'));
+                document.querySelectorAll('.tahap-radio.selected').forEach(b => b.classList.remove('selected'));
+                document.getElementById('selectedTahap').value = '';
+                document.getElementById('lainDesc').style.display = 'none';
+                document.getElementById('actionLainText').style.display = 'none';
+                document.getElementById('everDate').style.display = 'none';
+                document.getElementById('everDate').value = '';
+                document.getElementById('previewArea').style.display = 'none';
+                selectedFiles = [];
+                fileList.innerHTML = '';
+            }, 10);
+        };
+
+        // ===== UPDATE HERO STATS =====
+        function updateHeroStats() {
+            const total = currentAduanList.length;
+            const today = currentAduanList.filter(i => {
+                const todayStr = new Date().toISOString().split('T')[0];
+                return i.tarikh === todayStr;
+            }).length;
+            const aktif = currentAduanList.filter(i => i.status === 'Aktif' || i.status === 'Dalam Tindakan').length;
+            const selesai = currentAduanList.filter(i => i.status === 'Selesai').length;
+
+            document.getElementById('heroTotal').textContent = total;
+            document.getElementById('heroToday').textContent = today;
+            document.getElementById('heroAktif').textContent = aktif;
+            document.getElementById('heroSelesai').textContent = selesai;
+
+            // Update notification badge
+            const badge = document.getElementById('notificationBadge');
+            if (aktif > 0) {
+                badge.textContent = aktif;
+                badge.style.display = 'inline';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            // Calculate average response time (days from created to completed)
+            const completed = currentAduanList.filter(i => i.status === 'Selesai' && i.timestamp);
+            if (completed.length > 0) {
+                let totalDays = 0;
+                completed.forEach(item => {
+                    const created = new Date(item.timestamp);
+                    const days = Math.ceil((Date.now() - created.getTime()) / (1000 * 60 * 60 * 24));
+                    totalDays += Math.max(1, days);
+                });
+                const avg = Math.round(totalDays / completed.length);
+                document.getElementById('avgResponseTime').textContent = avg;
+            } else {
+                document.getElementById('avgResponseTime').textContent = 'N/A';
+            }
+        }
+
+        // ===== ADMIN FUNCTIONS =====
+        async function loadAdminData() {
+            if (!firestoreReady || !isAdminAuthenticated) return;
+            document.getElementById('adminLoadingMsg').style.display = 'block';
+            document.getElementById('adminContent').style.display = 'none';
+            if (unsubscribeRealtime) unsubscribeRealtime();
+            unsubscribeRealtime = db.collection("eAduan").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
+                currentAduanList = [];
+                snapshot.forEach(doc => { currentAduanList.push(doc.data()); });
+                renderAdminTable();
+                updateHeroStats();
+                document.getElementById('adminLoadingMsg').style.display = 'none';
+                document.getElementById('adminContent').style.display = 'block';
+            }, (error) => {
+                console.error("Firestore error:", error);
+                showToast("Ralat memuat data", true);
+            });
+        }
+
+        function renderAdminTable() {
+            if (!isAdminAuthenticated) return;
+            let search = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            let filterTahap = document.getElementById('filterTahap')?.value || 'all';
+            let filterStatus = document.getElementById('filterStatus')?.value || 'all';
+
+            // Apply filter tabs
+            let filtered = currentAduanList.filter(i => {
+                let matchSearch = i.nama?.toLowerCase().includes(search) ||
+                    i.sekolah?.toLowerCase().includes(search) ||
+                    i.id?.toLowerCase().includes(search);
+                let matchTahap = filterTahap === 'all' || i.tahap === filterTahap;
+                let matchStatus = filterStatus === 'all' || i.status === filterStatus;
+
+                // Apply tab filter
+                let matchTab = true;
+                if (currentFilter === 'Aktif') matchTab = i.status === 'Aktif';
+                else if (currentFilter === 'Dalam Tindakan') matchTab = i.status === 'Dalam Tindakan';
+                else if (currentFilter === 'Selesai') matchTab = i.status === 'Selesai';
+                else if (currentFilter === 'Kritikal') matchTab = i.tahap === 'Kritikal';
+                else if (currentFilter === 'Ringan') matchTab = i.tahap === 'Ringan';
+
+                return matchSearch && matchTahap && matchStatus && matchTab;
+            });
+
+            document.getElementById('totalReports').innerText = currentAduanList.length;
+            document.getElementById('ringanCount').innerText = currentAduanList.filter(i => i.tahap === 'Ringan').length;
+            document.getElementById('sederhanaCount').innerText = currentAduanList.filter(i => i.tahap === 'Sederhana')
+                .length;
+            document.getElementById('kritikalCount').innerText = currentAduanList.filter(i => i.tahap === 'Kritikal').length;
+
+            let tbody = document.getElementById('tableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                        <tr><td colspan="10">
+                            <div class="empty-state">
+                                <span class="icon">📭</span>
+                                <p>Tiada rekod aduan</p>
+                            </div>
+                        </td></tr>`;
+                return;
+            }
+            tbody.innerHTML = '';
+            filtered.forEach(item => {
+                let row = tbody.insertRow();
+                row.className = 'fade-in';
+
+                // Priority flag for kritikal
+                let priorityHtml = '';
+                if (item.tahap === 'Kritikal') {
+                    priorityHtml = `<span class="priority-flag urgent">❗URGENT</span> `;
+                } else if (item.tahap === 'Sederhana') {
+                    priorityHtml = `<span class="priority-flag high">⚡High</span> `;
+                }
+
+                row.insertCell(0).innerHTML = priorityHtml + (item.id || '-');
+                row.insertCell(1).innerText = item.tarikh || '-';
+                row.insertCell(2).innerText = `${item.nama || '-'} (${item.jawatan || '-'})`;
+                row.insertCell(3).innerText = item.sekolah || '-';
+                row.insertCell(4).innerText = (item.damages || []).join(', ').substring(0, 35);
+                let cls = item.tahap === 'Ringan' ? 'badge-ringan' : (item.tahap === 'Sederhana' ? 'badge-sederhana' :
+                    'badge-kritikal');
+                row.insertCell(5).innerHTML = `<span class="badge-level ${cls}">${item.tahap || '-'}</span>`;
+
+                // Status with response time indicator
+                let statusHtml = `<span class="badge-status">${item.status || 'Aktif'}</span>`;
+                if (item.status === 'Aktif' || item.status === 'Dalam Tindakan') {
+                    const created = new Date(item.timestamp);
+                    const days = Math.ceil((Date.now() - created.getTime()) / (1000 * 60 * 60 * 24));
+                    if (days > 7) {
+                        statusHtml += `<br><span class="response-badge slow">⏳ ${days} hari</span>`;
+                    } else if (days > 3) {
+                        statusHtml += `<br><span class="response-badge medium">⏳ ${days} hari</span>`;
+                    } else {
+                        statusHtml += `<br><span class="response-badge fast">⚡ ${days} hari</span>`;
+                    }
+                }
+                row.insertCell(6).innerHTML = statusHtml;
+
+                let imgCell = row.insertCell(7);
+                if (item.imageUrls && item.imageUrls.length > 0) {
+                    let html = '<div class="image-gallery">';
+                    item.imageUrls.slice(0, 3).forEach(url => {
+                        html +=
+                            `<img src="${url}" onclick="window.open('${url}','_blank')" title="Klik untuk lihat">`;
+                    });
+                    if (item.imageUrls.length > 3) html +=
+                        `<span style="font-size:0.7rem;color:#003366;">+${item.imageUrls.length-3}</span>`;
+                    html += '</div>';
+                    imgCell.innerHTML = html;
+                } else {
+                    imgCell.innerText = 'Tiada';
+                }
+
+                // Email column
+                let emailCell = row.insertCell(8);
+                if (item.emailSent) {
+                    emailCell.innerHTML = '<span style="color:#1a8c4a;">✅ Dihantar</span>';
+                } else if (emailConfigured) {
+                    emailCell.innerHTML = '<span style="color:#92400e;">⏳ Belum</span>';
+                } else {
+                    emailCell.innerHTML = '<span style="color:#6b7280;">⛔ Tidak Dikonfigurasi</span>';
+                }
+
+                let actionCell = row.insertCell(9);
+                actionCell.innerHTML = `
+                        <button class="action-btn view" data-id="${item.id}">👁️</button>
+                        <button class="action-btn delete" data-id="${item.id}">🗑️</button>
+                        ${emailConfigured ? `<button class="action-btn resend-email" data-id="${item.id}" title="Hantar semula emel">📧</button>` : ''}
+                    `;
+            });
+
+            document.querySelectorAll('.action-btn.view').forEach(btn => {
+                btn.addEventListener('click', () => openDetailModal(btn.dataset.id));
+            });
+            document.querySelectorAll('.action-btn.delete').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    if (confirm('Padam aduan ini?')) {
+                        try {
+                            await db.collection("eAduan").doc(btn.dataset.id).delete();
+                            showToast('Aduan dipadam', false);
+                        } catch (e) { showToast('Ralat memadam', true); }
+                    }
+                });
+            });
+            if (emailConfigured) {
+                document.querySelectorAll('.action-btn.resend-email').forEach(btn => {
+                    btn.addEventListener('click', async () => {
+                        const id = btn.dataset.id;
+                        const item = currentAduanList.find(i => i.id === id);
+                        if (item) {
+                            const result = await sendEmailNotification(item);
+                            if (result.success) {
+                                await db.collection("eAduan").doc(id).update({ emailSent: true });
+                                showToast('📧 Emel dihantar semula!', false);
+                                renderAdminTable();
+                            } else {
+                                showToast('⚠️ Gagal hantar emel', true);
+                            }
+                        }
+                    });
+                });
+            }
+        }
+
+        function openDetailModal(id) {
+            let item = currentAduanList.find(i => i.id === id);
+            if (!item) return;
+            currentEditId = id;
+            document.getElementById('modalId').innerText = item.id;
+            document.getElementById('modalNama').innerText = item.nama || '-';
+            document.getElementById('modalJawatan').innerText = item.jawatan || '-';
+            document.getElementById('modalTelefon').innerText = item.telefon || '-';
+            document.getElementById('modalSekolah').innerText = item.sekolah || '-';
+            document.getElementById('modalLokasi').innerText = item.lokasi || '-';
+            document.getElementById('modalDamages').innerText = (item.damages || []).join(', ');
+            document.getElementById('modalHuraian').innerText = item.huraian || '-';
+            let cls = item.tahap === 'Ringan' ? 'badge-ringan' : (item.tahap === 'Sederhana' ? 'badge-sederhana' :
+                'badge-kritikal');
+            document.getElementById('modalTahap').innerHTML = `<span class="badge-level ${cls}">${item.tahap}</span>`;
+            document.getElementById('modalTindakan').innerText = (item.tindakan || []).join('; ');
+
+            let imgHtml = '';
+            if (item.imageUrls && item.imageUrls.length > 0) {
+                item.imageUrls.forEach(url => {
+                    imgHtml +=
+                        `<a href="${url}" target="_blank"><img src="${url}" style="width:70px;height:70px;object-fit:cover;border:1px solid #d0d7de;margin:3px;"></a>`;
+                });
+            } else {
+                imgHtml = 'Tiada gambar';
+            }
+            document.getElementById('modalImages').innerHTML = imgHtml;
+
+            document.getElementById('editStatusSelect').value = item.status || 'Aktif';
+            if (item.emailSent) {
+                document.getElementById('modalEmailSent').innerHTML = '<span style="color:#1a8c4a;">✅ Dihantar ke upem.jpnperlis@moe.gov.my</span>';
+            } else if (emailConfigured) {
+                document.getElementById('modalEmailSent').innerHTML = '<span style="color:#92400e;">⏳ Belum dihantar</span>';
+            } else {
+                document.getElementById('modalEmailSent').innerHTML = '<span style="color:#6b7280;">⛔ Emel tidak dikonfigurasi</span>';
+            }
+
+            // Show timestamp
+            if (item.timestamp) {
+                const date = new Date(item.timestamp);
+                document.getElementById('modalTimestamp').innerText = date.toLocaleString('ms-MY', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } else {
+                document.getElementById('modalTimestamp').innerText = 'Tiada';
+            }
+
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+
+        // ===== FILTER TABS =====
+        document.querySelectorAll('.filter-tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                currentFilter = this.dataset.filter;
+                renderAdminTable();
+            });
+        });
+
+        // ===== QUICK FILTER ALL =====
+        document.getElementById('quickFilterAll').addEventListener('click', () => {
+            document.getElementById('navAdminBtn').click();
+            setTimeout(() => {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                document.querySelector('.filter-tab[data-filter="all"]').classList.add('active');
+                currentFilter = 'all';
+                renderAdminTable();
+            }, 300);
+        });
+
+        // ===== DARK MODE TOGGLE =====
+        document.getElementById('darkModeToggle').addEventListener('click', function() {
+            document.body.classList.toggle('dark-mode');
+            this.textContent = document.body.classList.contains('dark-mode') ? '☀️' : '🌙';
+            localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+        });
+
+        // Check for saved dark mode preference
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.body.classList.add('dark-mode');
+            document.getElementById('darkModeToggle').textContent = '☀️';
+        }
+
+        // ===== CONTROLS =====
+        document.getElementById('saveStatusBtn').addEventListener('click', async () => {
+            if (!currentEditId) return;
+            const newStatus = document.getElementById('editStatusSelect').value;
+            try {
+                await db.collection("eAduan").doc(currentEditId).update({ status: newStatus });
+                showToast('Status dikemaskini', false);
+                document.getElementById('detailModal').style.display = 'none';
+                currentEditId = null;
+            } catch (e) { showToast('Ralat kemaskini', true); }
+        });
+
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            document.getElementById('detailModal').style.display = 'none';
+            currentEditId = null;
+        });
+        window.addEventListener('click', (e) => {
+            if (e.target === document.getElementById('detailModal')) {
+                document.getElementById('detailModal').style.display = 'none';
+                currentEditId = null;
+            }
+        });
+
+        document.getElementById('refreshBtn')?.addEventListener('click', () => {
+            if (isAdminAuthenticated) {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('filterTahap').value = 'all';
+                document.getElementById('filterStatus').value = 'all';
+                renderAdminTable();
+                showToast('Senarai disegarkan', false);
+            }
+        });
+
+        document.getElementById('exportBtn')?.addEventListener('click', () => {
+            if (isAdminAuthenticated) {
+                let csv =
+                    "ID,Tarikh,Nama,Jawatan,Telefon,Sekolah,Lokasi,Kerosakan,Huraian,Tahap,Tindakan,Status,PernahLapor,EmelDihantar,Gambar\n" +
+                    currentAduanList.map(i =>
+                        `${i.id},${i.tarikh},${i.nama},${i.jawatan},${i.telefon},${i.sekolah},${i.lokasi},"${(i.damages||[]).join(';')}",${i.huraian},${i.tahap},"${(i.tindakan||[]).join(';')}",${i.status||'Aktif'},${i.pernahLapor||''},${i.emailSent?'Ya':'Tidak'},"${(i.imageUrls||[]).join(';')}"`
+                    ).join("\n");
+                let blob = new Blob(["\uFEFF" + csv], { type: "text/csv" });
+                let a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = "eAduan_laporan.csv";
+                a.click();
+                URL.revokeObjectURL(a.href);
+                showToast("Eksport CSV berjaya", false);
+            }
+        });
+
+        document.getElementById('clearAllBtn')?.addEventListener('click', async () => {
+            if (isAdminAuthenticated && confirm('⚠️ Padam SEMUA aduan?')) {
+                try {
+                    let snapshot = await db.collection("eAduan").get();
+                    let batch = db.batch();
+                    snapshot.docs.forEach(doc => { batch.delete(doc.ref); });
+                    await batch.commit();
+                    showToast("Semua rekod dikosongkan", false);
+                } catch (e) { showToast("Ralat: " + e.message, true); }
+            }
+        });
+
+        document.getElementById('searchInput')?.addEventListener('input', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+        document.getElementById('filterTahap')?.addEventListener('change', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+        document.getElementById('filterStatus')?.addEventListener('change', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+
+        // ===== AUTH & NAV =====
+        function showAdminLogin() {
+            const html =
+                `<div id="adminLoginOverlay" class="login-overlay">
+                    <div class="login-box">
+                        <h3>🔐 Akses Admin JPN</h3>
+                        <p style="font-size:0.85rem;color:#6b7280;">Gunakan: admin / admin</p>
+                        <input type="text" id="loginUsername" placeholder="Nama Pengguna">
+                        <input type="password" id="loginPassword" placeholder="Kata Laluan">
+                        <button id="loginSubmitBtn">Log Masuk</button>
+                        <div id="loginErrorMsg" class="login-error"></div>
+                    </div>
+                </div>`;
+            document.body.insertAdjacentHTML('beforeend', html);
+            document.getElementById('loginSubmitBtn').addEventListener('click', () => {
+                const u = document.getElementById('loginUsername').value;
+                const p = document.getElementById('loginPassword').value;
+                if (u === ADMIN_USERNAME && p === ADMIN_PASSWORD) {
+                    isAdminAuthenticated = true;
+                    document.getElementById('adminLoginOverlay').remove();
+                    document.getElementById('userPanel').style.display = 'none';
+                    document.getElementById('adminPanel').style.display = 'block';
+                    document.getElementById('navAdminBtn').classList.add('active');
+                    document.getElementById('navUserBtn').classList.remove('active');
+                    loadAdminData();
+                    showToast("✅ Login berjaya!", false);
+                } else {
+                    document.getElementById('loginErrorMsg').innerText = "Username atau kata laluan salah!";
+                }
+            });
+        }
+
+        function showToast(msg, isErr) {
+            let t = document.getElementById('toastMsg');
+            t.innerText = msg;
+            t.style.background = isErr ? '#dc2626' : '#003366';
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 3000);
+        }
+
+        document.getElementById('navUserBtn').onclick = () => {
+            document.getElementById('userPanel').style.display = 'block';
+            document.getElementById('adminPanel').style.display = 'none';
+            document.getElementById('navUserBtn').classList.add('active');
+            document.getElementById('navAdminBtn').classList.remove('active');
+            isAdminAuthenticated = false;
+            if (unsubscribeRealtime) unsubscribeRealtime();
+        };
+
+        document.getElementById('navAdminBtn').onclick = () => {
+            if (isAdminAuthenticated) {
+                document.getElementById('userPanel').style.display = 'none';
+                document.getElementById('adminPanel').style.display = 'block';
+                document.getElementById('navAdminBtn').classList.add('active');
+                document.getElementById('navUserBtn').classList.remove('active');
+                loadAdminData();
+            } else {
+                showAdminLogin();
+            }
+        };
+
+        // ===== NOTIFICATION BELL =====
+        document.getElementById('notificationBell').addEventListener('click', () => {
+            document.getElementById('navAdminBtn').click();
+            setTimeout(() => {
+                document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+                document.querySelector('.filter-tab[data-filter="Aktif"]').classList.add('active');
+                currentFilter = 'Aktif';
+                renderAdminTable();
+            }, 300);
+        });
+
+        // ===== START =====
+        initEmailJS();
+        initFirebase();
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+    <title>e-Aduan · Admin</title>
+    <!-- Firebase SDKs (compat version for easy use) -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js">
+    </script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js">
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', system-ui, 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(125deg, #eef5fc 0%, #dfe9f3 100%);
+            padding: 1.5rem;
+            min-height: 100vh;
+        }
+
+        .glass-card {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+
+        .hero {
+            background: linear-gradient(115deg, #0f2b3d 0%, #1b4a6e 100%);
+            padding: 1.8rem 2rem;
+            color: white;
+            position: relative;
+        }
+
+        .hero h1 {
+            font-size: 1.9rem;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .hero-badge {
+            background: #f4b942;
+            color: #1e2f3a;
+            padding: 6px 14px;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            display: inline-block;
+            margin-top: 12px;
+        }
+
+        .admin-body {
+            padding: 2rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1.2rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 1.2rem;
+            padding: 1.2rem;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid #1e6f5c;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #1e6f5c;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #4b6a7c;
+            font-weight: 600;
+        }
+
+        .controls-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            gap: 1rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            flex: 1;
+            max-width: 350px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 10px 16px;
+            border-radius: 40px;
+            border: 1.5px solid #e2edf2;
+        }
+
+        .filter-group {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group select,
+        .filter-group button {
+            padding: 10px 16px;
+            border-radius: 40px;
+            border: 1.5px solid #e2edf2;
+            background: white;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: white;
+            border: none;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-primary {
+            background: #1e6f5c;
+            color: white;
+            border: none;
+        }
+
+        .btn-primary:hover {
+            background: #0f5948;
+        }
+
+        .btn-outline {
+            background: white;
+            border: 1.5px solid #cbdde9;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 1.2rem;
+            background: white;
+        }
+
+        .admin-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.8rem;
+        }
+
+        .admin-table th,
+        .admin-table td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid #e2edf2;
+            vertical-align: top;
+        }
+
+        .admin-table th {
+            background: #f1f5f9;
+            color: #1f3b4c;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+        }
+
+        .admin-table tr:hover {
+            background: #fef9e6;
+        }
+
+        .badge-level {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            font-weight: 700;
+        }
+
+        .badge-ringan {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-sederhana {
+            background: #fef9c3;
+            color: #854d0e;
+        }
+
+        .badge-kritikal {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-status {
+            background: #e0f2fe;
+            color: #0369a1;
+            padding: 4px 10px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+        }
+
+        .action-btns {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 1.1rem;
+            padding: 4px 8px;
+            border-radius: 30px;
+            transition: 0.2s;
+        }
+
+        .action-btn.edit {
+            color: #f4b942;
+        }
+
+        .action-btn.edit:hover {
+            background: #fef3e2;
+        }
+
+        .action-btn.delete {
+            color: #dc2626;
+        }
+
+        .action-btn.delete:hover {
+            background: #fee2e2;
+        }
+
+        .action-btn.view {
+            color: #1e6f5c;
+        }
+
+        .action-btn.view:hover {
+            background: #e0f2f1;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: white;
+            max-width: 550px;
+            width: 90%;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-weight: 700;
+            font-size: 1.2rem;
+        }
+
+        .modal-body p {
+            margin: 8px 0;
+            line-height: 1.4;
+        }
+
+        .close-modal {
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        .toast-msg {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #1f2f3a;
+            color: white;
+            padding: 12px 28px;
+            border-radius: 80px;
+            font-weight: 600;
+            z-index: 1100;
+            transition: 0.25s;
+            opacity: 0;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .toast-msg.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        .login-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 2rem;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            box-shadow: 0 25px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .login-box h3 {
+            margin-bottom: 1rem;
+            color: #1a5d4e;
+        }
+
+        .login-box input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 50px;
+            border: 1.5px solid #e2edf2;
+            font-size: 1rem;
+        }
+
+        .login-box button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 10px;
+            background: #1e6f5c;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .login-error {
+            color: #dc2626;
+            font-size: 0.8rem;
+            margin-top: 10px;
+        }
+
+        .firebase-status {
+            background: #fef3c7;
+            padding: 8px 16px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            margin-bottom: 1rem;
+            display: inline-block;
+        }
+
+        .image-gallery {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .image-gallery img {
+            width: 50px;
+            height: 50px;
+            object-fit: cover;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 1px solid #e2edf2;
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 1rem;
+            }
+            .admin-body {
+                padding: 1rem;
+            }
+            .admin-table th,
+            .admin-table td {
+                font-size: 0.7rem;
+                padding: 8px 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <div class="hero">
+            <h1>
+                <span>🛡️ Panel Pentadbir e-Aduan</span>
+                <span style="font-size:1.5rem;">🏫</span>
+            </h1>
+            <p>Urus & pantau semua laporan kerosakan sekolah | Perlis</p>
+            <div class="hero-badge">✨ Admin Dashboard — data dari Firestore (koleksi: eAduan) dengan gambar</div>
+        </div>
+
+        <div class="admin-body">
+            <div id="firestoreAdminStatus" class="firebase-status">⏳ Menyambung ke Firestore...</div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsContainer">
+                <div class="stat-card"><div class="stat-number" id="totalReports">0</div><div class="stat-label">Jumlah Aduan</div></div>
+                <div class="stat-card"><div class="stat-number" id="ringanCount">0</div><div class="stat-label">Ringan</div></div>
+                <div class="stat-card"><div class="stat-number" id="sederhanaCount">0</div><div class="stat-label">Sederhana</div></div>
+                <div class="stat-card"><div class="stat-number" id="kritikalCount">0</div><div class="stat-label">Kritikal</div></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls-bar">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Cari nama, sekolah, ID...">
+                </div>
+                <div class="filter-group">
+                    <select id="filterTahap">
+                        <option value="all">Semua Tahap</option>
+                        <option value="Ringan">Ringan</option>
+                        <option value="Sederhana">Sederhana</option>
+                        <option value="Kritikal">Kritikal</option>
+                    </select>
+                    <select id="filterStatus">
+                        <option value="all">Semua Status</option>
+                        <option value="Aktif">Aktif</option>
+                        <option value="Selesai">Selesai</option>
+                        <option value="Dalam Tindakan">Dalam Tindakan</option>
+                    </select>
+                    <button id="refreshBtn" class="btn-outline">🔄 Refresh</button>
+                    <button id="exportBtn" class="btn-outline">📎 Export CSV</button>
+                    <button id="clearAllBtn" class="btn-danger">🗑️ Kosongkan Semua</button>
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-wrapper">
+                <table class="admin-table" id="aduanTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th><th>Tarikh</th><th>Pelapor</th><th>Sekolah</th><th>Lokasi</th><th>Kerosakan</th><th>Tahap</th><th>Status</th><th>Gambar</th><th>Urus</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <tr><td colspan="10" style="text-align:center;">Memuatkan data...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for View Details & Edit -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <span>📄 Butiran Aduan</span>
+                <span class="close-modal" id="closeModalBtn">&times;</span>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <p><strong>ID:</strong> <span id="modalId"></span></p>
+                <p><strong>Pelapor:</strong> <span id="modalNama"></span></p>
+                <p><strong>Jawatan:</strong> <span id="modalJawatan"></span></p>
+                <p><strong>Telefon:</strong> <span id="modalTelefon"></span></p>
+                <p><strong>Sekolah:</strong> <span id="modalSekolah"></span></p>
+                <p><strong>Lokasi:</strong> <span id="modalLokasi"></span></p>
+                <p><strong>Jenis Kerosakan:</strong> <span id="modalDamages"></span></p>
+                <p><strong>Huraian:</strong> <span id="modalHuraian"></span></p>
+                <p><strong>Tahap:</strong> <span id="modalTahap"></span></p>
+                <p><strong>Tindakan Disyorkan:</strong> <span id="modalTindakan"></span></p>
+                <p><strong>Gambar:</strong> <span id="modalImages"></span></p>
+                <p><strong>Status:</strong>
+                    <select id="editStatusSelect" style="margin-top: 5px; padding:6px 12px; border-radius:30px; width:100%;">
+                        <option value="Aktif">Aktif</option>
+                        <option value="Dalam Tindakan">Dalam Tindakan</option>
+                        <option value="Selesai">Selesai</option>
+                    </select>
+                </p>
+                <hr style="margin:12px 0">
+                <button id="saveStatusBtn" class="btn-primary" style="padding:8px 20px; width:100%;">💾 Simpan Perubahan</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastMsg" class="toast-msg">✅ Tindakan berjaya</div>
+
+    <script>
+        // ======================= FIREBASE CONFIG =======================
+        // Your actual Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyBNZSo6IWnnOtz_4X6lceztU-luLowzNVo",
+            authDomain: "e-aduan-7a78b.firebaseapp.com",
+            projectId: "e-aduan-7a78b",
+            storageBucket: "e-aduan-7a78b.firebasestorage.app",
+            messagingSenderId: "86686632267",
+            appId: "1:86686632267:web:949c39cd4854f5352740ce",
+            measurementId: "G-MJQV5C46E4"
+        };
+
+        // ====== JANGAN UBAH ======
+        let db;
+        let firestoreReady = false;
+        let isAdminAuthenticated = false;
+        let currentAduanList = [];
+        let currentEditId = null;
+        let unsubscribeRealtime = null;
+
+        const ADMIN_USERNAME = "admin";
+        const ADMIN_PASSWORD = "admin";
+
+        function initFirebase() {
+            try {
+                // Initialize Firebase using compat style
+                firebase.initializeApp(firebaseConfig);
+                db = firebase.firestore();
+                firestoreReady = true;
+                document.getElementById('firestoreAdminStatus').innerHTML = '✅ Firestore & Storage bersambung';
+                document.getElementById('firestoreAdminStatus').style.background = '#d1fae5';
+                console.log("Firebase initialized successfully");
+                console.log("Project ID:", firebaseConfig.projectId);
+                showAdminLogin();
+            } catch (error) {
+                console.error("Firebase init error:", error);
+                document.getElementById('firestoreAdminStatus').innerHTML = '⚠️ Gagal sambung ke Firebase: ' + error.message;
+                document.getElementById('firestoreAdminStatus').style.background = '#fee2e2';
+                showToast("Ralat sambungan Firebase: " + error.message, true);
+            }
+        }
+
+        async function loadAdminData() {
+            if (!firestoreReady || !isAdminAuthenticated) return;
+            if (unsubscribeRealtime) unsubscribeRealtime();
+            unsubscribeRealtime = db.collection("eAduan").orderBy("timestamp", "desc").onSnapshot((snapshot) => {
+                currentAduanList = [];
+                snapshot.forEach(doc => { currentAduanList.push(doc.data()); });
+                renderAdminTable();
+            }, (error) => {
+                console.error("Firestore realtime error:", error);
+                showToast("Ralat memuat data dari Firestore", true);
+            });
+        }
+
+        function renderAdminTable() {
+            if (!isAdminAuthenticated) return;
+            let search = document.getElementById('searchInput')?.value.toLowerCase() || '';
+            let filterTahap = document.getElementById('filterTahap')?.value || 'all';
+            let filterStatus = document.getElementById('filterStatus')?.value || 'all';
+
+            let filtered = currentAduanList.filter(i => {
+                let matchSearch = i.nama?.toLowerCase().includes(search) ||
+                    i.sekolah?.toLowerCase().includes(search) ||
+                    i.id?.toLowerCase().includes(search);
+                let matchTahap = filterTahap === 'all' || i.tahap === filterTahap;
+                let matchStatus = filterStatus === 'all' || i.status === filterStatus;
+                return matchSearch && matchTahap && matchStatus;
+            });
+
+            document.getElementById('totalReports').innerText = currentAduanList.length;
+            document.getElementById('ringanCount').innerText = currentAduanList.filter(i => i.tahap === 'Ringan').length;
+            document.getElementById('sederhanaCount').innerText = currentAduanList.filter(i => i.tahap === 'Sederhana').length;
+            document.getElementById('kritikalCount').innerText = currentAduanList.filter(i => i.tahap === 'Kritikal').length;
+
+            let tbody = document.getElementById('tableBody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:1rem;">Tiada rekod aduan</td></tr>';
+                return;
+            }
+            tbody.innerHTML = '';
+            filtered.forEach(item => {
+                let row = tbody.insertRow();
+                row.insertCell(0).innerText = item.id || '-';
+                row.insertCell(1).innerText = item.tarikh || '-';
+                row.insertCell(2).innerText = `${item.nama || '-'} (${item.jawatan || '-'})`;
+                row.insertCell(3).innerText = item.sekolah || '-';
+                row.insertCell(4).innerText = item.lokasi || '-';
+                let damagesText = (item.damages || []).join(', ');
+                row.insertCell(5).innerText = damagesText.length > 40 ? damagesText.substring(0, 40) + '...' : damagesText;
+
+                let tahapClass = item.tahap === 'Ringan' ? 'badge-ringan' : (item.tahap === 'Sederhana' ? 'badge-sederhana' :
+                    'badge-kritikal');
+                row.insertCell(6).innerHTML = `<span class="badge-level ${tahapClass}">${item.tahap || '-'}</span>`;
+                row.insertCell(7).innerHTML = `<span class="badge-status">${item.status || 'Aktif'}</span>`;
+
+                // Images column
+                let imgCell = row.insertCell(8);
+                if (item.imageUrls && item.imageUrls.length > 0) {
+                    let galleryHtml = '<div class="image-gallery">';
+                    item.imageUrls.forEach(url => {
+                        galleryHtml += `<img src="${url}" alt="Gambar" onclick="window.open('${url}','_blank')">`;
+                    });
+                    galleryHtml += '</div>';
+                    imgCell.innerHTML = galleryHtml;
+                } else {
+                    imgCell.innerText = 'Tiada';
+                }
+
+                let actionCell = row.insertCell(9);
+                actionCell.className = 'action-btns';
+                actionCell.innerHTML = `
+                    <button class="action-btn view" data-id="${item.id}" title="Lihat / Edit">👁️</button>
+                    <button class="action-btn delete" data-id="${item.id}" title="Padam">🗑️</button>
+                `;
+            });
+
+            document.querySelectorAll('.action-btn.view').forEach(btn => {
+                btn.addEventListener('click', () => openDetailModal(btn.getAttribute('data-id')));
+            });
+            document.querySelectorAll('.action-btn.delete').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    if (confirm('Anda pasti mahu memadam aduan ini?')) {
+                        try {
+                            await db.collection("eAduan").doc(btn.getAttribute('data-id')).delete();
+                            showToast('Aduan telah dipadam', false);
+                        } catch (e) { showToast('Ralat memadam', true); }
+                    }
+                });
+            });
+        }
+
+        function openDetailModal(id) {
+            let item = currentAduanList.find(i => i.id === id);
+            if (!item) return;
+            currentEditId = id;
+            document.getElementById('modalId').innerText = item.id;
+            document.getElementById('modalNama').innerText = item.nama || '-';
+            document.getElementById('modalJawatan').innerText = item.jawatan || '-';
+            document.getElementById('modalTelefon').innerText = item.telefon || '-';
+            document.getElementById('modalSekolah').innerText = item.sekolah || '-';
+            document.getElementById('modalLokasi').innerText = item.lokasi || '-';
+            document.getElementById('modalDamages').innerText = (item.damages || []).join(', ');
+            document.getElementById('modalHuraian').innerText = item.huraian || '-';
+            let tahapClass = item.tahap === 'Ringan' ? 'badge-ringan' : (item.tahap === 'Sederhana' ? 'badge-sederhana' :
+                'badge-kritikal');
+            document.getElementById('modalTahap').innerHTML = `<span class="badge-level ${tahapClass}">${item.tahap}</span>`;
+            document.getElementById('modalTindakan').innerText = (item.tindakan || []).join('; ');
+
+            // Images
+            let imgHtml = '';
+            if (item.imageUrls && item.imageUrls.length > 0) {
+                item.imageUrls.forEach(url => {
+                    imgHtml += `<a href="${url}" target="_blank" style="display:inline-block;margin:4px;"><img src="${url}" style="width:80px;height:80px;object-fit:cover;border-radius:8px;border:1px solid #e2edf2;"></a>`;
+                });
+            } else {
+                imgHtml = 'Tiada gambar';
+            }
+            document.getElementById('modalImages').innerHTML = imgHtml;
+
+            document.getElementById('editStatusSelect').value = item.status || 'Aktif';
+            document.getElementById('detailModal').style.display = 'flex';
+        }
+
+        async function updateStatus() {
+            if (!currentEditId) return;
+            const newStatus = document.getElementById('editStatusSelect').value;
+            try {
+                await db.collection("eAduan").doc(currentEditId).update({ status: newStatus });
+                showToast('Status aduan dikemaskini', false);
+                document.getElementById('detailModal').style.display = 'none';
+                currentEditId = null;
+            } catch (e) { showToast('Ralat kemaskini', true); }
+        }
+
+        async function clearAllData() {
+            if (confirm('⚠️ PERHATIAN! Tindakan ini akan memadam SEMUA aduan secara kekal. Teruskan?')) {
+                try {
+                    let snapshot = await db.collection("eAduan").get();
+                    let batch = db.batch();
+                    snapshot.docs.forEach(doc => { batch.delete(doc.ref); });
+                    await batch.commit();
+                    showToast('Semua rekod telah dikosongkan', false);
+                } catch (e) { showToast('Ralat: ' + e.message, true); }
+            }
+        }
+
+        function exportToCSV() {
+            if (currentAduanList.length === 0) {
+                showToast('Tiada data untuk dieksport', true);
+                return;
+            }
+            const headers = ['ID', 'Tarikh', 'Nama Pelapor', 'Jawatan', 'Telefon', 'Sekolah', 'Lokasi', 'Jenis Kerosakan',
+                'Huraian', 'Tahap', 'Tindakan', 'Status', 'Pernah Lapor', 'Gambar'
+            ];
+            const rows = currentAduanList.map(item => [
+                item.id || '', item.tarikh || '', item.nama || '', item.jawatan || '', item.telefon || '',
+                item.sekolah || '', item.lokasi || '', (item.damages || []).join('; '), item.huraian || '',
+                item.tahap || '', (item.tindakan || []).join('; '), item.status || 'Aktif', item.pernahLapor || '',
+                (item.imageUrls || []).join('; ')
+            ]);
+            const csvContent = [headers, ...rows].map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(
+                ',')).join('\n');
+            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.href = url;
+            link.setAttribute('download', 'eAduan_laporan.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('Eksport CSV berjaya', false);
+        }
+
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toastMsg');
+            toast.textContent = msg;
+            toast.style.background = isError ? '#c23b22' : '#1e6f5c';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 2800);
+        }
+
+        function showAdminLogin() {
+            const loginHtml =
+                `<div id="adminLoginOverlay" class="login-overlay">
+                <div class="login-box">
+                    <h3>🔐 Akses Admin JPN</h3>
+                    <p style="font-size:0.8rem;">Gunakan: admin / admin</p>
+                    <input type="text" id="loginUsername" placeholder="Nama Pengguna">
+                    <input type="password" id="loginPassword" placeholder="Kata Laluan">
+                    <button id="loginSubmitBtn">Log Masuk</button>
+                    <div id="loginErrorMsg" class="login-error"></div>
+                </div>
+            </div>`;
+            document.body.insertAdjacentHTML('beforeend', loginHtml);
+            document.getElementById('loginSubmitBtn').addEventListener('click', () => {
+                const username = document.getElementById('loginUsername').value;
+                const password = document.getElementById('loginPassword').value;
+                if (username === ADMIN_USERNAME && password === ADMIN_PASSWORD) {
+                    isAdminAuthenticated = true;
+                    document.getElementById('adminLoginOverlay').remove();
+                    loadAdminData();
+                    showToast("✅ Login berjaya! Data dari Firestore dimuatkan.", false);
+                } else {
+                    document.getElementById('loginErrorMsg').innerText = "Username atau kata laluan salah!";
+                }
+            });
+        }
+
+        // Event Listeners
+        document.getElementById('searchInput').addEventListener('input', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+        document.getElementById('filterTahap').addEventListener('change', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+        document.getElementById('filterStatus').addEventListener('change', () => { if (isAdminAuthenticated)
+                renderAdminTable(); });
+        document.getElementById('refreshBtn').addEventListener('click', () => {
+            if (isAdminAuthenticated) {
+                document.getElementById('searchInput').value = '';
+                document.getElementById('filterTahap').value = 'all';
+                document.getElementById('filterStatus').value = 'all';
+                renderAdminTable();
+                showToast('Senarai disegarkan', false);
+            }
+        });
+        document.getElementById('exportBtn').addEventListener('click', exportToCSV);
+        document.getElementById('clearAllBtn').addEventListener('click', clearAllData);
+        document.getElementById('saveStatusBtn').addEventListener('click', updateStatus);
+        document.getElementById('closeModalBtn').addEventListener('click', () => {
+            document.getElementById('detailModal').style.display = 'none';
+            currentEditId = null;
+        });
+        window.addEventListener('click', (e) => {
+            const modal = document.getElementById('detailModal');
+            if (e.target === modal) modal.style.display = 'none';
+        });
+
+        // Initialize
+        initFirebase();
+    </script>
+</body>
+</html>
